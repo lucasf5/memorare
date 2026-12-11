@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: memorare
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-memorare}
+      POSTGRES_DB: memorare
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U memorare -d memorare"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      MEMORARE_DATABASE_URL: postgresql+asyncpg://memorare:${POSTGRES_PASSWORD:-memorare}@db:5432/memorare
+      MEMORARE_JWT_SECRET: ${MEMORARE_JWT_SECRET:?defina MEMORARE_JWT_SECRET no arquivo .env}
+      MEMORARE_LOG_LEVEL: ${MEMORARE_LOG_LEVEL:-INFO}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
