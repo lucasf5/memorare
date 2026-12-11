@@ -2,7 +2,6 @@
 name = "memorare"
 version = "0.1.0"
 description = "Repetição espaçada com FSRS: API em FastAPI para estudar com cartões."
-readme = "../README.md"
 license = "MIT"
 authors = [{ name = "Lucas Ferreira Pinto" }]
 requires-python = ">=3.12"

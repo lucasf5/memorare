@@ -53,6 +53,10 @@ async def test_users_cannot_see_or_touch_each_other(client: AsyncClient) -> None
     assert (await client.get("/api/decks", headers=bia)).json() == []
     assert (await client.get(f"/api/decks/{deck_id}", headers=bia)).status_code == 404
     assert (await client.get(f"/api/decks/{deck_id}/cards", headers=bia)).status_code == 404
+    assert (await client.patch(f"/api/decks/{deck_id}", json={"name": "x"}, headers=bia)).status_code == 404
+    assert (await client.delete(f"/api/decks/{deck_id}", headers=bia)).status_code == 404
+    csv = {"file": ("cards.csv", b"aqua,agua\n", "text/csv")}
+    assert (await client.post(f"/api/decks/{deck_id}/import", files=csv, headers=bia)).status_code == 404
     assert (await client.patch(f"/api/cards/{card_id}", json={"back": "x"}, headers=bia)).status_code == 404
     assert (await client.delete(f"/api/cards/{card_id}", headers=bia)).status_code == 404
     assert (
@@ -65,3 +69,22 @@ async def test_users_cannot_see_or_touch_each_other(client: AsyncClient) -> None
     assert queue["items"] == []
     stats = (await client.get("/api/stats", headers=bia)).json()
     assert stats["total_cards"] == 0
+    cards = (await client.get(f"/api/decks/{deck_id}/cards", headers=ana)).json()
+    assert [(c["front"], c["back"]) for c in cards] == [("aqua", "água")]
+
+
+async def test_deleting_a_deck_removes_its_cards_and_reviews(client: AsyncClient) -> None:
+    headers = await signup(client)
+    deck_id = await make_deck(client, headers)
+    card_id = await make_card(client, headers, deck_id)
+    await client.post("/api/study/review", json={"card_id": card_id, "grade": 3}, headers=headers)
+
+    assert (await client.delete(f"/api/decks/{deck_id}", headers=headers)).status_code == 204
+
+    assert (
+        await client.patch(f"/api/cards/{card_id}", json={"back": "x"}, headers=headers)
+    ).status_code == 404
+    assert (await client.get("/api/study/queue", headers=headers)).json()["remaining"] == 0
+    stats = (await client.get("/api/stats", headers=headers)).json()
+    assert stats["total_cards"] == 0
+    assert stats["reviews_30d"] == 0

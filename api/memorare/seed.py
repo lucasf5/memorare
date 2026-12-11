@@ -1,15 +1,18 @@
-"""Create a demo account with a sample deck: ``memorare-seed``."""
+"""Create a demo account with a sample deck and four weeks of study: ``memorare-seed``."""
 
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
+import random
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from memorare.config import get_settings
 from memorare.db import Database
-from memorare.models import Card, Deck, User
+from memorare.models import Card, Deck, ReviewLog, User
+from memorare.scheduler import Grade, Scheduler, State
 from memorare.security import hash_password
 
 DEMO_EMAIL = "demo@memorare.dev"
@@ -69,24 +72,101 @@ SAMPLE: list[tuple[str, str, str]] = [
 ]
 
 
-async def seed(database: Database) -> None:
+HISTORY_DAYS = 28
+NEW_PER_DAY = 1
+SESSION_LIMIT = 60
+
+GRADE_WEIGHTS: dict[bool, tuple[int, int, int, int]] = {
+    True: (20, 20, 50, 10),
+    False: (8, 12, 65, 15),
+}
+
+
+def _pick_grade(rng: random.Random, is_new: bool) -> Grade:
+    weights = GRADE_WEIGHTS[is_new]
+    return Grade(rng.choices([1, 2, 3, 4], weights=weights)[0])
+
+
+async def simulate_history(
+    session: AsyncSession,
+    user: User,
+    cards: list[Card],
+    now: datetime,
+    scheduler: Scheduler | None = None,
+    seed_value: int = 7,
+) -> None:
+    """Replay one short session per day so the demo dashboard has real data.
+
+    Each day introduces a few new cards and reviews whatever the scheduler made
+    due, with a fixed random seed so the demo is the same on every install.
+    """
+    rng = random.Random(seed_value)  # noqa: S311 - demo data, not security
+    scheduler = scheduler or Scheduler()
+    unseen = list(cards)
+    for days_ago in range(HISTORY_DAYS, 0, -1):
+        moment = (now - timedelta(days=days_ago)).replace(hour=19, minute=0, second=0, microsecond=0)
+        started = [c for c in cards if c not in unseen]
+        for card in unseen[:NEW_PER_DAY]:
+            started.append(card)
+            unseen.remove(card)
+        end = moment + timedelta(minutes=30)
+        for _ in range(SESSION_LIMIT):
+            due = [c for c in started if c.due <= moment]
+            if not due:
+                pending = [c.due for c in started if c.due <= end]
+                if not pending:
+                    break
+                moment = min(pending)
+                continue
+            card = min(due, key=lambda c: c.due)
+            grade = _pick_grade(rng, card.state == State.NEW)
+            log = ReviewLog(
+                user_id=user.id,
+                card_id=card.id,
+                grade=int(grade),
+                state_before=card.state,
+                reviewed_at=moment,
+                previous=card.snapshot(),
+            )
+            result = scheduler.review(card.schedule(), grade, moment)
+            card.apply(result)
+            log.scheduled_days = result.scheduled_days
+            session.add(log)
+            moment += timedelta(seconds=rng.randint(8, 40))
+
+
+async def seed(database: Database, now: datetime | None = None) -> None:
     """Idempotent: does nothing if the demo user already exists."""
     async with database.sessions() as session:
         if await session.scalar(select(User.id).where(User.email == DEMO_EMAIL)) is not None:
             return
-        now = datetime.now(UTC)
+        now = now or datetime.now(UTC)
         user = User(email=DEMO_EMAIL, password_hash=hash_password(DEMO_PASSWORD))
         session.add(user)
         await session.flush()
         deck = Deck(
-            user_id=user.id, name="Latim e filosofia", description="Vocabulário e conceitos para começar."
+            user_id=user.id,
+            name="Latim e filosofia",
+            description="Vocabulário e conceitos para começar.",
+            created_at=now - timedelta(days=HISTORY_DAYS),
         )
         session.add(deck)
         await session.flush()
-        for front, back, tags in SAMPLE:
-            session.add(
-                Card(user_id=user.id, deck_id=deck.id, front=front, back=back, tags=tags.split(), due=now)
+        cards = [
+            Card(
+                user_id=user.id,
+                deck_id=deck.id,
+                front=front,
+                back=back,
+                tags=tags.split(),
+                due=now - timedelta(days=HISTORY_DAYS),
+                created_at=now - timedelta(days=HISTORY_DAYS),
             )
+            for front, back, tags in SAMPLE
+        ]
+        session.add_all(cards)
+        await session.flush()
+        await simulate_history(session, user, cards, now)
         await session.commit()
 
 

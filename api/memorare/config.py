@@ -9,9 +9,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Application settings. Every field can be set as ``MEMORARE_<NAME>``."""
+    """Application settings, read from ``MEMORARE_<NAME>`` variables or a ``.env`` here or one level up."""
 
-    model_config = SettingsConfigDict(env_prefix="MEMORARE_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="MEMORARE_", env_file=("../.env", ".env"), extra="ignore")
 
     database_url: str = "sqlite+aiosqlite:///./memorare.db"
     jwt_secret: str = Field(default="dev-only-secret-change-me-please-32b", min_length=32)

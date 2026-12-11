@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -10,7 +11,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from memorare.config import Settings
-from memorare.db import Database
+from memorare.db import Base, Database
 from memorare.main import create_app
 from memorare.routers.deps import get_now
 
@@ -30,11 +31,18 @@ def clock() -> Clock:
     return Clock()
 
 
+TEST_DATABASE_URL = os.environ.get("MEMORARE_TEST_DATABASE_URL")
+"""Run the suite against PostgreSQL by pointing this at an empty database."""
+
+
 @pytest.fixture
 async def database(tmp_path: Path) -> AsyncIterator[Database]:
-    db = Database(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
+    db = Database(TEST_DATABASE_URL or f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     await db.create_all()
     yield db
+    if TEST_DATABASE_URL:
+        async with db.engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
     await db.dispose()
 
 

@@ -2,30 +2,54 @@
 
 from __future__ import annotations
 
+import asyncio
+import os
 from pathlib import Path
+from typing import Any
 
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine
+from sqlalchemy import Connection
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from memorare.db import Base
 
 API_DIR = Path(__file__).resolve().parent.parent
 
 
-def test_migrations_match_models(tmp_path: Path) -> None:
-    db = tmp_path / "migrated.db"
+def _diff(url: str) -> list[Any]:
+    def compare(conn: Connection) -> list[Any]:
+        return list(compare_metadata(MigrationContext.configure(conn), Base.metadata))
+
+    async def run() -> list[Any]:
+        engine = create_async_engine(url)
+        try:
+            async with engine.connect() as conn:
+                return await conn.run_sync(compare)
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+@pytest.mark.parametrize("backend", ["sqlite", "postgresql"])
+def test_migrations_match_models(tmp_path: Path, backend: str) -> None:
+    url = (
+        f"sqlite+aiosqlite:///{tmp_path / 'migrated.db'}"
+        if backend == "sqlite"
+        else os.environ.get("MEMORARE_TEST_DATABASE_URL")
+    )
+    if url is None:
+        pytest.skip("set MEMORARE_TEST_DATABASE_URL to check PostgreSQL")
     config = Config(str(API_DIR / "alembic.ini"))
     config.set_main_option("script_location", str(API_DIR / "migrations"))
-    config.set_main_option("sqlalchemy.url", f"sqlite+aiosqlite:///{db}")
+    config.set_main_option("sqlalchemy.url", url)
+
     command.upgrade(config, "head")
-
-    engine = create_engine(f"sqlite:///{db}")
-    with engine.connect() as conn:
-        diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
-    engine.dispose()
-    assert diff == []
-
-    command.downgrade(config, "base")
+    try:
+        assert _diff(url) == []
+    finally:
+        command.downgrade(config, "base")
