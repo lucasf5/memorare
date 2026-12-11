@@ -12,8 +12,10 @@ export function Layout() {
       <header className="topbar">
         <NavLink to="/" className="brand" aria-label="Memorare, início">
           <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="14" />
-            <path d="M14 44V22l10 12 8-10 8 10 10-12v22" />
+            <rect className="brand-card" x="6" y="12" width="52" height="40" rx="3" />
+            <line className="brand-rule" x1="6" y1="22" x2="58" y2="22" />
+            <line className="brand-line" x1="14" y1="32" x2="50" y2="32" />
+            <line className="brand-line" x1="14" y1="41" x2="42" y2="41" />
           </svg>
           Memorare
         </NavLink>

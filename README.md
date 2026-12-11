@@ -23,6 +23,7 @@ API em **Python 3.13 + FastAPI** e front em **React 19 + TypeScript**, com o age
 - **Importação de CSV** com vírgula ou ponto e vírgula, cabeçalho opcional (`front/back` ou `frente/verso`), BOM do Excel e erro por linha, sem perder as linhas válidas.
 - **Estatísticas** no fuso do usuário: revisões dos últimos 30 dias, taxa de retenção contra a meta, cartões por estado e previsão de carga para 14 dias, em gráficos SVG desenhados à mão e legíveis por leitor de tela.
 - **Contas isoladas**: senhas com Argon2, tokens JWT e testes garantindo que um usuário nunca vê ou altera dados de outro.
+- **Visual de ficha pautada**: cada cartão é uma ficha com pauta azul e cabeçalho vermelho, em Literata; a interface usa IBM Plex Sans e Plex Mono para intervalos e números.
 - **Tema claro e escuro** automáticos, responsivo até 360 px, foco visível e respeito a `prefers-reduced-motion`.
 - **Conta de demonstração** com quatro semanas de estudo simuladas, para o painel já nascer com dados.
 
