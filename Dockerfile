@@ -32,5 +32,5 @@ USER memorare
 VOLUME ["/data"]
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory memorare.main:create_app --host 0.0.0.0 --port 8000 --proxy-headers"]
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:' + __import__('os').environ.get('PORT', '8000') + '/api/health', timeout=3)"
+CMD ["sh", "-c", "alembic upgrade head && if [ \"$MEMORARE_SEED_DEMO\" = true ]; then python -m memorare.seed; fi && exec uvicorn --factory memorare.main:create_app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]
