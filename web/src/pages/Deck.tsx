@@ -85,7 +85,7 @@ export function DeckPage() {
         <div>
           <h1>{deck.data.name}</h1>
           <p className="muted">
-            {deck.data.total} cartões · {deck.data.due} para hoje · {deck.data.new} novos
+            {deck.data.total} cartões, {deck.data.due} para hoje e {deck.data.new} novos
           </p>
         </div>
         <div className="actions">

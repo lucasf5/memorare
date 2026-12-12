@@ -25,11 +25,10 @@ export function Login() {
   return (
     <main className="auth">
       <section className="auth-intro">
-        <p className="eyebrow">Repetição espaçada com FSRS</p>
         <h1>Lembre do que estudou, no dia certo.</h1>
         <p>
-          O Memorare calcula para cada cartão quando você está a ponto de esquecê-lo e o traz de volta nessa hora. Menos
-          revisões, mais memória.
+          Com repetição espaçada (FSRS), o Memorare calcula para cada cartão quando você está a ponto de esquecê-lo e o
+          traz de volta nessa hora. Menos revisões, mais memória.
         </p>
       </section>
       <form className="card auth-form" onSubmit={submit}>

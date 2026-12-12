@@ -6,6 +6,8 @@
   --surface: #ffffff;
   --surface-2: #e2e7ee;
   --line: #d2d9e3;
+  --field-line: #7d879c;
+  --backdrop: rgb(10 11 15 / 0.45);
   --ink: #14213d;
   --muted: #56617a;
   --accent: #1f4fd1;
@@ -31,6 +33,8 @@
     --surface: #161d2d;
     --surface-2: #1d2538;
     --line: #2a3449;
+    --field-line: #66728b;
+    --backdrop: rgb(0 0 0 / 0.6);
     --ink: #e7ecf5;
     --muted: #9aa5bb;
     --accent: #84a3ff;
@@ -54,6 +58,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 5rem;
+  overflow-x: clip;
 }
 
 body {
@@ -61,6 +67,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 16px/1.55 var(--sans);
+  overflow-x: clip;
 }
 
 h1,
@@ -69,6 +76,7 @@ h3 {
   margin: 0;
   line-height: 1.15;
   letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 h1 {
@@ -370,7 +378,7 @@ textarea {
   font-weight: 400;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: 10px;
   padding: 0.65rem 0.75rem;
   min-height: 44px;
@@ -460,12 +468,6 @@ textarea {
   font-size: 1.1rem;
   color: var(--muted);
   max-width: 46ch;
-}
-
-.eyebrow {
-  color: var(--rule-red);
-  font-weight: 600;
-  font-size: 0.9rem;
 }
 
 .auth-form {
@@ -679,7 +681,7 @@ textarea {
 /* Dialog */
 
 .dialog {
-  width: min(520px, calc(100vw - 2rem));
+  width: min(520px, calc(100% - 2rem));
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 1.25rem;
@@ -689,7 +691,7 @@ textarea {
 }
 
 .dialog::backdrop {
-  background: rgb(10 11 15 / 0.45);
+  background: var(--backdrop);
 }
 
 .dialog-head {
@@ -727,7 +729,9 @@ textarea {
   height: 100%;
   background: var(--accent);
   border-radius: inherit;
-  transition: width 0.3s ease;
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+  transition: transform 0.3s ease;
 }
 
 .flashcard {

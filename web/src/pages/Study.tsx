@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api/client';
 import type { Grade, QueueItem } from '../api/types';
@@ -134,7 +134,7 @@ export function Study() {
           aria-valuemax={total}
           aria-valuenow={done}
         >
-          <span style={{ width: `${progress * 100}%` }} />
+          <span style={{ '--progress': progress } as CSSProperties} />
         </div>
         <p className="muted small">
           <span className="num">
