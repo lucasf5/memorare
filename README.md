@@ -4,6 +4,8 @@ Aplicativo de estudo com repetição espaçada, no estilo do Anki, com agendamen
 
 API em **Python 3.13 + FastAPI** e front em **React 19 + TypeScript**, com o agendador escrito do zero como um módulo puro e testado à parte.
 
+**Ao vivo:** https://memorare-app.onrender.com (conta de demonstração `demo@memorare.dev` / `memorare-demo`; plano gratuito do Render, então o primeiro acesso pode levar alguns segundos e os dados voltam ao estado inicial a cada reinício).
+
 ![Sessão de estudo](docs/screenshots/estudo.jpg)
 
 | Estatísticas | Importação de CSV |
